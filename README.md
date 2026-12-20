@@ -128,7 +128,13 @@ The suite uses an in-memory MongoDB (downloaded on first run). To use a real dat
 
 It covers: registration/login, password hashing, token protection, CRUD, validation errors, follow-up date validation and clearing, the `followUp=due` filter, search/filter/sort/pagination, regex-injection safety, stats aggregation, malformed ids, and cross-user access isolation.
 
-**Latest result:** `<paste your final npm test summary here, e.g. "Tests: 36 passed, 36 total">`
+**Latest result:** ` PASS  tests/applications.test.js
+ PASS  tests/auth.test.js
+
+Test Suites: 2 passed, 2 total
+Tests:       36 passed, 36 total
+Snapshots:   0 total
+Time:        5.031 s, estimated 9 s`
 
 ![Tests passing](docs/screenshots/05-npm-test-pass.png)
 
