@@ -11,6 +11,7 @@ const applicationSchema = new mongoose.Schema(
     location: { type: String, trim: true, maxlength: 100, default: '' },
     jobUrl: { type: String, trim: true, maxlength: 500, default: '' },
     appliedDate: { type: Date, default: Date.now },
+    followUpDate: { type: Date },
     notes: { type: String, trim: true, maxlength: 2000, default: '' },
   },
   { timestamps: true }
