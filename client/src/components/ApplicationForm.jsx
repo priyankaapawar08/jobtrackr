@@ -11,6 +11,7 @@ export default function ApplicationForm({ initial, onSubmit, onCancel }) {
     location: initial?.location || '',
     jobUrl: initial?.jobUrl || '',
     appliedDate: toDateInput(initial?.appliedDate) || toDateInput(new Date()),
+    followUpDate: toDateInput(initial?.followUpDate) || '',
     notes: initial?.notes || '',
   });
   const [error, setError] = useState('');
@@ -62,6 +63,7 @@ export default function ApplicationForm({ initial, onSubmit, onCancel }) {
             </select>
           </label>
           {field('appliedDate', 'Applied on', { type: 'date' })}
+          {field('followUpDate', 'Follow-up date', { type: 'date' })}
           {field('location', 'Location')}
           {field('jobUrl', 'Job link', { placeholder: 'https://…' })}
         </div>
