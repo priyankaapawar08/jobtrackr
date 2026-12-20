@@ -167,6 +167,13 @@ Time:        5.031 s, estimated 9 s`
 I used the **Code0 (CodeZero) VS Code extension** (provider: OpenRouter, free model ) to understand the codebase, plan a feature in Planned mode, write tests and review diffs. I treated its output as a draft: I read every diff in the Git Tree, ran the tests, and tested the feature in the browser before keeping anything. The free tier allows 50 requests per day, so I split the work across two days. The full working log is in [`docs/CODE0_LOG.md`](docs/CODE0_LOG.md).
 
 ### Tasks where I used Code0
+ 
+| # | Task | How Code0 helped | What I verified myself | Outcome |
+|---|------|------------------|------------------------|---------|
+| 1 | Understand the backend request flow (`POST /api/applications`) | Read the repo and explained the path route → validation → auth → controller → model, and the ownership checks. | Opened every file it named and compared. | I could explain the flow myself. Evidence: [chat](docs/code0/01-explain-flow.png), [command approval prompt](docs/code0/01b-command-approval.png) |
+| 2 | Trace the React client flow (dashboard load → add application → UI update) | Mapped `AuthContext`, `Dashboard.load()`, `ApplicationForm` and `api.js`. | Checked for React Client | Evidence: [chat](docs/code0/02-client-flow.png) |
+| 3 | Plan and build the **follow-up date** feature in Planned mode | Produced a file-by-file plan, then implemented it task by task: model field, Joi validation (nullable/clearable), `followUp=due` filter, form date input, overdue highlight, tests. | Reviewed the plan before approving , read each diff in the Git Tree, ran `npm test`, tested past/future/blank/invalid dates in the browser. | Feature shipped, commit `<hash>`. Evidence: [plan](docs/code0/03-plan.png), [tasks and diffs](docs/code0/04-tasks-git-diff.png) |
+| 4 | Debug a failing test and review the test-file diff | Wrote the follow-up tests. | One test failed (expected 2, received 3). I traced it to hardcoded dates in the test (a "future" date had become a past date), not a filter bug, and replaced them with `daysFromNow()` helper dates. While reviewing the diff I also noticed an existing `auth protection` test had been dropped from the file and restored it. | All tests pass, commit `<hash>`. Evidence: [failure and fix](docs/code0/05-test-failure-fix.png) |
 
 | # | Task | How Code0 helped | What I verified myself | Outcome |
 |---|------|------------------|------------------------|---------|
