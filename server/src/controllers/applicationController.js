@@ -5,6 +5,12 @@ const asyncHandler = require('../utils/asyncHandler');
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+const startOfToday = () => {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d;
+};
+
 const SORTS = {
   newest: { appliedDate: -1, _id: -1 },
   oldest: { appliedDate: 1, _id: 1 },
@@ -19,13 +25,18 @@ const findOwned = async (req) => {
 };
 
 exports.list = asyncHandler(async (req, res) => {
-  const { status, q, sort = 'newest', page, limit } = req.validatedQuery;
+  const { status, q, sort = 'newest', followUp, page, limit } = req.validatedQuery;
 
   const filter = { user: req.user._id };
   if (status) filter.status = status;
   if (q) {
     const rx = new RegExp(escapeRegex(q), 'i');
     filter.$or = [{ company: rx }, { role: rx }];
+  }
+  if (followUp === 'due') {
+    // Follow-ups due: followUpDate today or earlier, and only active statuses.
+    filter.followUpDate = { $lte: startOfToday() };
+    filter.status = { $in: ['applied', 'interview'] };
   }
 
   const [items, total] = await Promise.all([
