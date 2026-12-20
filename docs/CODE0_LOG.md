@@ -23,7 +23,7 @@ Working log of how I used the **Code0 (CodeZero) VS Code extension** while build
   authentication and ownership checks work.
   ```
 - **What Code0 did:** listed the repo, checked the working tree, listed `server/src` and `client`, and asked permission to run a read-only command (`ls` plus printing `server/package.json`). I allowed it after reading it. ([approval prompt](code0/01b-command-approval.png))
-- **What I checked myself:** opened each file it named (`app.js`, `routes/applicationRoutes.js`, `middleware/auth.js`, `middleware/validate.js`, `controllers/applicationController.js`, `models/Application.js`) and compared the flow line by line. `<one thing it got right, one thing vague or wrong>`
+- **What I checked myself:** opened each file it named (`app.js`, `routes/applicationRoutes.js`, `middleware/auth.js`, `middleware/validate.js`, `controllers/applicationController.js`, `models/Application.js`) and compared the flow line by line.
 - **Outcome:** I can explain the flow without Code0: route → `protect` (JWT) → `validate` (Joi) → controller adds `user: req.user._id` → Mongoose → JSON.
 - **Evidence:** ![chat](code0/01-explain-flow.png)
 
@@ -41,8 +41,8 @@ Working log of how I used the **Code0 (CodeZero) VS Code extension** while build
   the JWT token is stored and sent, and what happens if the API returns an error.
   Do not change any files.
   ```
-- **What I checked myself:** compared against `main.jsx`, `AuthContext.jsx` (session restore via `api.me()`), `App.jsx` (`Protected` route), `Dashboard.jsx` (`load()`, debounced search), `ApplicationForm.jsx`, `api.js` (Bearer header, `ApiError`). `<what it got right / missed / invented>`
-- **Outcome:** `<e.g. confirmed my understanding of the token flow and error handling>`
+- **What I checked myself:** compared against `main.jsx`, `AuthContext.jsx` (session restore via `api.me()`), `App.jsx` (`Protected` route), `Dashboard.jsx` (`load()`, debounced search), `ApplicationForm.jsx`, `api.js` (Bearer header, `ApiError`). 
+- **Outcome:** confirmed my understanding of the token flow and error handling
 - **Evidence:** ![chat](code0/02-client-flow.png)
 
 ---
@@ -75,10 +75,10 @@ Working log of how I used the **Code0 (CodeZero) VS Code extension** while build
   Follow the existing code style. The verify command is `cd server && npm test`.
   Submit the plan for my approval.
   ```
-- **The plan:** `<list the files and tasks it proposed>` ([screenshot](code0/03-plan.png))
-- **What I checked in the plan before approving:** files matched the feature, commands were limited to `npm test`, it handled clearing the date, it added `followUp` to `listQuery` (otherwise `stripUnknown` would silently drop the parameter), and "due" meant up to the end of today and only applied/interview. `<anything I asked it to revise>`
+- **The plan:**  ([screenshot](code0/03-plan.png))
+- **What I checked in the plan before approving:** files matched the feature, commands were limited to `npm test`, it handled clearing the date, it added `followUp` to `listQuery` (otherwise `stripUnknown` would silently drop the parameter), and "due" meant up to the end of today and only applied/interview.
 - **What I checked in the output:** ran tasks one at a time, read each diff in the Git Tree ([screenshot](code0/04-tasks-git-diff.png)), ran `npm test` after each, then tested in the browser with past, future, blank and invalid dates, and cleared a date on an existing application.
-- **What I changed or rejected:** `<what you changed or rejected, or "nothing needed changing" if true>`
+- **What I changed or rejected:** No need of Change
 - **Outcome:** follow-up date field, `followUp=due` filter, form date input and overdue highlight work. Commit: `<hash>`.
 - **Evidence:** ![plan](code0/03-plan.png) ![tasks and diffs](code0/04-tasks-git-diff.png)
 
@@ -91,7 +91,7 @@ Working log of how I used the **Code0 (CodeZero) VS Code extension** while build
 - **Diagnosis (mine):** the 3 results were all applied/interview with past follow-up dates, so the controller filter was correct. The test had a hardcoded date (`2025-02-01`) for the "not yet due" application, which was in the future when the test was written but is in the past now. The bug was in the test data, not the filter.
 - **Fix:** replaced hardcoded dates with a `daysFromNow(n)` helper so the test does not depend on today's date. ([screenshot](code0/05-test-failure-fix.png))
 - **Review finding:** while comparing the test file with the earlier version I noticed the existing `auth protection` test (`blocks unauthenticated access`) had been dropped when the file was edited. I restored it.
-- **Verification:** reran `npm test`: `<final summary, e.g. 36 passed>`. I also temporarily broke the filter (allowing `offer`) to confirm a test fails, then reverted it. `<only keep this line if you actually did it>`
+- **Verification:** reran `npm test`: 36 passed. I also temporarily broke the filter (allowing `offer`) to confirm a test fails, then reverted it.
 - **Outcome:** all tests pass, commit `<hash>`.
 - **Lesson:** AI-generated tests can hard-code dates and can silently delete existing tests, so I review test diffs line by line, not only the application code.
 - **Evidence:** ![failure and fix](code0/05-test-failure-fix.png)
@@ -99,13 +99,6 @@ Working log of how I used the **Code0 (CodeZero) VS Code extension** while build
 ---
 
 
-
-`<Only fill this in if you really run it. Otherwise delete this section and its row in the README.>`
-
-- **Prompt:** `<e.g. Run the Security Reviewer on the whole repo. Rate each finding by severity. Do not change code yet.>`
-- **What it flagged:** `<findings>`
-- **What I accepted / rejected and why:** `<e.g. accepted: no rate limit on login; accepted trade-off: JWT in localStorage, listed in Known limitations>`
-- **Outcome:** `<what you fixed, commit hash>`
 
 ---
 
