@@ -164,15 +164,56 @@ Time:        5.031 s, estimated 9 s`
 
 ## AI development experience: Code0
 
-I used the **Code0 (CodeZero) VS Code extension** (provider: OpenRouter, free model `<exact model name shown in the Model dropdown>`) to understand the codebase, plan a feature in Planned mode, write tests and review diffs. I treated its output as a draft: I read every diff in the Git Tree, ran the tests, and tested the feature in the browser before keeping anything. The free tier allows 50 requests per day, so I split the work across two days. The full working log is in [`docs/CODE0_LOG.md`](docs/CODE0_LOG.md).
+I used the **Code0 (CodeZero) VS Code extension** (provider: OpenRouter, free model ) to understand the codebase, plan a feature in Planned mode, write tests and review diffs. I treated its output as a draft: I read every diff in the Git Tree, ran the tests, and tested the feature in the browser before keeping anything. The free tier allows 50 requests per day, so I split the work across two days. The full working log is in [`docs/CODE0_LOG.md`](docs/CODE0_LOG.md).
 
 ### Tasks where I used Code0
 
 | # | Task | How Code0 helped | What I verified myself | Outcome |
 |---|------|------------------|------------------------|---------|
-| 1 | Understand the backend request flow (`POST /api/applications`) | Read the repo and explained the path route → validation → auth → controller → model, and the ownership checks. | Opened every file it named and compared. `<write one thing it got right and one thing it missed or got vague>` | I could explain the flow myself. Evidence: [chat](docs/code0/01-explain-flow.png), [command approval prompt](docs/code0/01b-command-approval.png) |
-| 2 | Trace the React client flow (dashboard load → add application → UI update) | Mapped `AuthContext`, `Dashboard.load()`, `ApplicationForm` and `api.js`. | `<what you checked in the client files and anything it got wrong>` | Evidence: [chat](docs/code0/02-client-flow.png) |
-| 3 | Plan and build the **follow-up date** feature in Planned mode | Produced a file-by-file plan, then implemented it task by task: model field, Joi validation (nullable/clearable), `followUp=due` filter, form date input, overdue highlight, tests. | Reviewed the plan before approving (`<what you changed or asked it to revise>`), read each diff in the Git Tree, ran `npm test`, tested past/future/blank/invalid dates in the browser. | Feature shipped, commit `<hash>`. Evidence: [plan](docs/code0/03-plan.png), [tasks and diffs](docs/code0/04-tasks-git-diff.png) |
+| 1 | Understand the backend request flow (`POST /api/applications`) | Read the repo and explained the path route → validation → auth → controller → model, and the ownership checks. | Opened every file it named and compared. | I could explain the flow myself. Evidence: [chat](docs/code0/01-explain-flow.png), [command approval prompt](docs/code0/01b-command-approval.png) |
+| 2 | Trace the React client flow (dashboard load → add application → UI update) | Mapped `AuthContext`, `Dashboard.load()`, `ApplicationForm` and `api.js`. | Thought
+
+Listed the repositories
+{}
+No repositories are indexed for this organisation yet. Nothing can be searched, so do not treat an empty search result as evidence of absence.
+Thought
+
+Ran
+cd /Users/priya 2>/dev/null; cd ~/priyankaapawa…
+exit 1
+{
+  "command": "cd /Users/priya 2>/dev/null; cd ~/priyankaapawar08/jobtrackr 2>/dev/null || cd \"$(find / -maxdepth 4 -type d -name jobtrackr 2>/dev/null | head -1)\"; pwd; ls -la"
+}
+The system cannot find the path specified.
+
+Exit code 1.
+Thought
+
+Ran
+pwd; echo "---"; dir
+exit 1
+{
+  "command": "pwd; echo \"---\"; dir"
+}
+'pwd' is not recognized as an internal or external command,
+operable program or batch file.
+
+Exit code 1.
+Thought
+
+Checked the working tree
+Thought
+
+Ran
+cd /c/Users/priya/OneDrive/Desktop/jobtrackr &&…
+exit 1
+{
+  "command": "cd /c/Users/priya/OneDrive/Desktop/jobtrackr && pwd && ls -la"
+}
+The system cannot find the path specified.
+
+Exit code 1. | Evidence: [chat](docs/code0/02-client-flow.png) |
+| 3 | Plan and build the **follow-up date** feature in Planned mode | Produced a file-by-file plan, then implemented it task by task: model field, Joi validation (nullable/clearable), `followUp=due` filter, form date input, overdue highlight, tests. | Reviewed the plan before approving , read each diff in the Git Tree, ran `npm test`, tested past/future/blank/invalid dates in the browser. | Feature shipped, commit `<hash>`. Evidence: [plan](docs/code0/03-plan.png), [tasks and diffs](docs/code0/04-tasks-git-diff.png) |
 | 4 | Debug a failing test and review the test-file diff | Wrote the follow-up tests. | One test failed (expected 2, received 3). I traced it to hardcoded dates in the test (a "future" date had become a past date), not a filter bug, and replaced them with `daysFromNow()` helper dates. While reviewing the diff I also noticed an existing `auth protection` test had been dropped from the file and restored it. | All tests pass, commit `<hash>`. Evidence: [failure and fix](docs/code0/05-test-failure-fix.png) |
  |
 
