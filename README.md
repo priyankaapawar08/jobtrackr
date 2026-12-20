@@ -1,31 +1,35 @@
 # 📌 JobTrackr
 
-A full-stack **MERN** app that helps students and job seekers track internship and job applications in one place — from *wishlist* to *offer* — with search, filters and a live status dashboard.
+A full-stack **MERN** app that helps students and job seekers track internship and job applications in one place, from *wishlist* to *offer*, with search, filters, follow-up reminders and a live status dashboard.
 
 > Built as the technical assessment for the Software Developer Intern role at Frigga Cloud Labs.
 
+![Dashboard](docs/screenshots/02-dashboard.png)
+
 ## The problem
 
-Applying to dozens of companies quickly turns into a mess of spreadsheets, bookmarks and email threads. JobTrackr gives each user a private, searchable list of applications, shows where each one stands, and makes status updates a one-click action.
+Applying to dozens of companies quickly turns into a mess of spreadsheets, bookmarks and email threads. JobTrackr gives each user a private, searchable list of applications, shows where each one stands, reminds them which ones need a follow-up, and makes status updates a one-click action.
 
 ## Features
 
-- **Authentication** — register / log in with JWT; passwords hashed with bcrypt; session restored on reload.
-- **Application CRUD** — add, edit, delete applications (company, role, status, location, job link, applied date, notes).
-- **Status pipeline** — Wishlist → Applied → Interview → Offer / Rejected; change status directly from the card.
-- **Dashboard stats** — per-status counts (MongoDB aggregation); click a stat to filter.
-- **Search, sort & pagination** — case-insensitive company/role search (debounced), sort by date or company, server-side pagination.
-- **Validation & error handling** — Joi validation with field-level errors, Mongoose schema validation, central error handler, consistent JSON error format.
-- **Data isolation** — every query is scoped to the logged-in user.
+- **Authentication**: register / log in with JWT; passwords hashed with bcrypt; session restored on reload.
+- **Application CRUD**: add, edit, delete applications (company, role, status, location, job link, applied date, follow-up date, notes).
+- **Status pipeline**: Wishlist → Applied → Interview → Offer / Rejected; change status directly from the card.
+- **Follow-up dates**: optional follow-up date per application; overdue follow-ups are highlighted; `?followUp=due` API filter returns applications that are due (follow-up date today or earlier, status applied or interview).
+- **Dashboard stats**: per-status counts (MongoDB aggregation); click a stat to filter.
+- **Search, sort & pagination**: case-insensitive company/role search (debounced), sort by date or company, server-side pagination.
+- **Validation & error handling**: Joi validation with field-level errors, Mongoose schema validation, central error handler, consistent JSON error format.
+- **Data isolation**: every query is scoped to the logged-in user.
 
 ## Tech stack
 
 | Layer | Tools |
 |-------|-------|
-| Database | MongoDB, Mongoose |
+| Database | MongoDB (Atlas), Mongoose |
 | Backend | Node.js, Express, JWT, bcryptjs, Joi, helmet, cors |
 | Frontend | React 18, React Router, Vite, plain CSS |
 | Testing | Jest, Supertest, mongodb-memory-server |
+| AI tooling | Code0 (CodeZero) VS Code extension |
 
 ## Architecture
 
@@ -43,12 +47,16 @@ jobtrackr/
 │   │   ├── app.js                  # Express app (importable for tests)
 │   │   └── server.js               # entry point: env check, DB connect, listen
 │   └── tests/                      # Jest + Supertest integration tests
-└── client/
-    └── src/
-        ├── api.js                  # fetch wrapper + token storage
-        ├── context/AuthContext.jsx # auth state (login/register/logout/restore)
-        ├── pages/                  # AuthPage, Dashboard
-        └── components/             # Navbar, StatsBar, ApplicationCard, ApplicationForm
+├── client/
+│   └── src/
+│       ├── api.js                  # fetch wrapper + token storage
+│       ├── context/AuthContext.jsx # auth state (login/register/logout/restore)
+│       ├── pages/                  # AuthPage, Dashboard
+│       └── components/             # Navbar, StatsBar, ApplicationCard, ApplicationForm
+└── docs/
+    ├── screenshots/                # app and test screenshots
+    ├── code0/                      # Code0 evidence screenshots
+    └── CODE0_LOG.md                # working log of Code0 usage
 ```
 
 **Request flow:** `route → validate (Joi) → protect (JWT) → controller → Mongoose → JSON`; any thrown error is converted into a clean response by `middleware/error.js`.
@@ -60,10 +68,10 @@ jobtrackr/
 | POST | `/api/auth/register` | Create account, returns `{ token, user }` |
 | POST | `/api/auth/login` | Log in, returns `{ token, user }` |
 | GET | `/api/auth/me` | Current user (auth) |
-| GET | `/api/applications` | List — query: `status`, `q`, `sort` (`newest`/`oldest`/`company`), `page`, `limit` |
+| GET | `/api/applications` | List. Query: `status`, `q`, `sort` (`newest`/`oldest`/`company`), `followUp=due`, `page`, `limit` |
 | POST | `/api/applications` | Create |
 | GET | `/api/applications/:id` | Get one |
-| PATCH | `/api/applications/:id` | Partial update |
+| PATCH | `/api/applications/:id` | Partial update (send `followUpDate: null` or `""` to clear it) |
 | DELETE | `/api/applications/:id` | Delete |
 | GET | `/api/applications/stats` | Counts per status |
 | GET | `/api/health` | Health check |
@@ -72,7 +80,7 @@ Errors look like `{ "success": false, "message": "Validation failed", "details":
 
 ## Setup & installation
 
-**Prerequisites:** Node.js 18+, and MongoDB running locally *or* a free MongoDB Atlas connection string.
+**Prerequisites:** Node.js 18+, and a MongoDB connection string (local MongoDB or a free MongoDB Atlas cluster).
 
 ```bash
 git clone <your-repo-url>
@@ -80,7 +88,8 @@ cd jobtrackr
 
 # backend
 cd server
-cp .env.example .env          # then edit MONGO_URI and JWT_SECRET
+cp .env.example .env          # Windows: copy .env.example .env
+# then edit .env: set MONGO_URI and JWT_SECRET
 npm install
 
 # frontend (new terminal)
@@ -88,13 +97,21 @@ cd client
 npm install
 ```
 
+Generate a JWT secret with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+`.env` is git-ignored. Never commit it.
+
 ## Run the application
 
 ```bash
-# terminal 1 – API on http://localhost:5000
+# terminal 1: API on http://localhost:5000
 cd server && npm run dev
 
-# terminal 2 – UI on http://localhost:5173
+# terminal 2: UI on http://localhost:5173
 cd client && npm run dev
 ```
 
@@ -107,46 +124,53 @@ cd server
 npm test
 ```
 
-The suite uses an in-memory MongoDB (downloaded on first run). To use a real database instead, set `TEST_MONGO_URI` to a throwaway database.
+The suite uses an in-memory MongoDB (downloaded on first run). To use a real database instead, set `TEST_MONGO_URI` to a throwaway database (the tests delete all data in it).
 
-It covers: registration/login, password hashing, token protection, CRUD, validation errors, search/filter/sort/pagination, regex-injection safety, stats aggregation, malformed ids, and cross-user access isolation.
+It covers: registration/login, password hashing, token protection, CRUD, validation errors, follow-up date validation and clearing, the `followUp=due` filter, search/filter/sort/pagination, regex-injection safety, stats aggregation, malformed ids, and cross-user access isolation.
 
-**Latest result:** `<paste your npm test summary here>`
+**Latest result:** `<paste your final npm test summary here, e.g. "Tests: 36 passed, 36 total">`
+
+![Tests passing](docs/screenshots/05-npm-test-pass.png)
 
 ### Manual test checklist
 
-- [ ] Register with invalid data → field errors shown
-- [ ] Register, log out, log in again
-- [ ] Add an application; refresh → still there
-- [ ] Change status from the card; stats update
-- [ ] Search, filter by status, sort, paginate
-- [ ] Edit and delete an application
-- [ ] Stop the API → UI shows a friendly error
+- [x] Register with invalid data → field errors shown
+- [x] Register, log out, log in again
+- [x] Add an application; refresh → still there
+- [x] Change status from the card; stats update
+- [x] Search, filter by status, sort, paginate
+- [x] Edit and delete an application
+- [x] Add follow-up dates in the past, future and none → overdue highlight only on past dates
+- [x] Clear a follow-up date by blanking the field
+- [x] Stop the API → UI shows a friendly error
 
 ## Screenshots
 
-<!-- Add your own screenshots to a docs/ folder and link them, e.g. ![Dashboard](docs/dashboard.png) -->
-- Login / register: `docs/auth.png`
-- Dashboard: `docs/dashboard.png`
-- Add / edit form: `docs/form.png`
+| Register with validation errors | Dashboard |
+|---|---|
+| ![Register validation](docs/screenshots/01-register-validation.png) | ![Dashboard](docs/screenshots/02-dashboard.png) |
 
-Demo link: `<add a short Loom / YouTube / Drive video link>`
+| Add / edit form | Overdue follow-up highlight |
+|---|---|
+| ![Add form](docs/screenshots/03-add-form.png) | ![Overdue follow-up](docs/screenshots/04-followup-overdue.png) |
 
-## AI development experience — Code0
 
-> Fill this section with what *actually* happened. Use `CODE0_LOG.md` as your notes.
 
-I used the **Code0 (CodeZero) VS Code extension** throughout development for `<e.g. understanding the repo, planning features, debugging, test writing, review>`. I treated its output as a draft: I read it, ran it, and tested it before keeping anything.
+## AI development experience: Code0
+
+I used the **Code0 (CodeZero) VS Code extension** (provider: OpenRouter, free model `<exact model name shown in the Model dropdown>`) to understand the codebase, plan a feature in Planned mode, write tests and review diffs. I treated its output as a draft: I read every diff in the Git Tree, ran the tests, and tested the feature in the browser before keeping anything. The free tier allows 50 requests per day, so I split the work across two days. The full working log is in [`docs/CODE0_LOG.md`](docs/CODE0_LOG.md).
 
 ### Tasks where I used Code0
 
 | # | Task | How Code0 helped | What I verified myself | Outcome |
 |---|------|------------------|------------------------|---------|
-| 1 | `<…>` | `<…>` | `<…>` | `<…>` |
-| 2 | `<…>` | `<…>` | `<…>` | `<…>` |
-| 3 | `<…>` | `<…>` | `<…>` | `<…>` |
-| 4 | `<optional>` | | | |
-| 5 | `<optional>` | | | |
+| 1 | Understand the backend request flow (`POST /api/applications`) | Read the repo and explained the path route → validation → auth → controller → model, and the ownership checks. | Opened every file it named and compared. `<write one thing it got right and one thing it missed or got vague>` | I could explain the flow myself. Evidence: [chat](docs/code0/01-explain-flow.png), [command approval prompt](docs/code0/01b-command-approval.png) |
+| 2 | Trace the React client flow (dashboard load → add application → UI update) | Mapped `AuthContext`, `Dashboard.load()`, `ApplicationForm` and `api.js`. | `<what you checked in the client files and anything it got wrong>` | Evidence: [chat](docs/code0/02-client-flow.png) |
+| 3 | Plan and build the **follow-up date** feature in Planned mode | Produced a file-by-file plan, then implemented it task by task: model field, Joi validation (nullable/clearable), `followUp=due` filter, form date input, overdue highlight, tests. | Reviewed the plan before approving (`<what you changed or asked it to revise>`), read each diff in the Git Tree, ran `npm test`, tested past/future/blank/invalid dates in the browser. | Feature shipped, commit `<hash>`. Evidence: [plan](docs/code0/03-plan.png), [tasks and diffs](docs/code0/04-tasks-git-diff.png) |
+| 4 | Debug a failing test and review the test-file diff | Wrote the follow-up tests. | One test failed (expected 2, received 3). I traced it to hardcoded dates in the test (a "future" date had become a past date), not a filter bug, and replaced them with `daysFromNow()` helper dates. While reviewing the diff I also noticed an existing `auth protection` test had been dropped from the file and restored it. | All tests pass, commit `<hash>`. Evidence: [failure and fix](docs/code0/05-test-failure-fix.png) |
+ |
+
+
 
 ## Known limitations
 
@@ -154,12 +178,13 @@ I used the **Code0 (CodeZero) VS Code extension** throughout development for `<e
 - No password reset, email verification or refresh tokens.
 - No rate limiting on auth endpoints.
 - Search uses a case-insensitive regex; for very large data a MongoDB text index would scale better.
-- Frontend has no automated tests (backend API is covered; UI checked manually).
+- Follow-up "due" is evaluated on the server's clock and does not account for per-user time zones.
+- Frontend has no automated tests (the backend API is covered; the UI was tested manually).
 - Not deployed; runs locally.
 
 ## Possible next steps
 
-Kanban drag-and-drop board, reminders for follow-ups, resume/document attachments, CSV export, deployment (Render + Atlas + Vercel).
+Kanban drag-and-drop board, email reminders for follow-ups, resume/document attachments, CSV export, deployment (Render + Atlas + Vercel).
 
 ## License
 

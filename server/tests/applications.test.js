@@ -9,6 +9,9 @@ const auth = () => ({ Authorization: `Bearer ${token}` });
 const create = (body) =>
   api.post('/api/applications').set(auth()).send({ company: 'Acme', role: 'SDE Intern', ...body });
 
+// Dates relative to "now" so tests don't break as time passes.
+const daysFromNow = (n) => new Date(Date.now() + n * 86400000).toISOString();
+
 beforeAll(connect);
 beforeEach(async () => {
   ({ token } = await registerUser(api));
@@ -27,6 +30,27 @@ describe('create', () => {
     const res = await create();
     expect(res.status).toBe(201);
     expect(res.body.data).toMatchObject({ company: 'Acme', role: 'SDE Intern', status: 'applied' });
+  });
+
+  it('accepts an ISO followUpDate', async () => {
+    const res = await create({ followUpDate: '2025-08-01' });
+    expect(res.status).toBe(201);
+    expect(res.body.data.followUpDate).toBeTruthy();
+  });
+
+  it('accepts a null followUpDate and an empty followUpDate', async () => {
+    const a = await create({ followUpDate: null });
+    expect(a.status).toBe(201);
+    expect(a.body.data.followUpDate).toBeNull();
+    const b = await create({ followUpDate: '' });
+    expect(b.status).toBe(201);
+    expect(b.body.data.followUpDate).toBeNull();
+  });
+
+  it('rejects a non-ISO followUpDate', async () => {
+    const res = await create({ followUpDate: 'tomorrow' });
+    expect(res.status).toBe(400);
+    expect(res.body.details.map((d) => d.field)).toContain('followUpDate');
   });
 
   it('validates required fields, status and URL', async () => {
@@ -82,6 +106,18 @@ describe('list, search, filter, paginate', () => {
     expect(res.body.pagination).toMatchObject({ page: 2, pages: 2, total: 3 });
   });
 
+  it('filters by followUp due', async () => {
+    await create({ followUpDate: daysFromNow(-3), status: 'applied' });   // due
+    await create({ followUpDate: daysFromNow(-1), status: 'interview' }); // due
+    await create({ followUpDate: daysFromNow(-5), status: 'offer' });     // wrong status
+    await create({ followUpDate: daysFromNow(10), status: 'applied' });   // not due yet
+
+    // The 3 applications from beforeEach have no followUpDate, so they are excluded.
+    const res = await api.get('/api/applications?followUp=due').set(auth());
+    expect(res.body.data).toHaveLength(2);
+    expect(res.body.data.map((a) => a.status).sort()).toEqual(['applied', 'interview']);
+  });
+
   it('sorts by company', async () => {
     const res = await api.get('/api/applications?sort=company').set(auth());
     expect(res.body.data.map((a) => a.company)).toEqual(['Google', 'Razorpay', 'Zomato']);
@@ -104,6 +140,36 @@ describe('get, update, delete', () => {
     const { body } = await create();
     const res = await api.patch(`/api/applications/${body.data._id}`).set(auth()).send({});
     expect(res.status).toBe(400);
+  });
+
+  it('accepts a followUpDate in PATCH', async () => {
+    const { body } = await create();
+    const res = await api
+      .patch(`/api/applications/${body.data._id}`)
+      .set(auth())
+      .send({ followUpDate: '2025-12-01' });
+    expect(res.status).toBe(200);
+    expect(res.body.data.followUpDate).toBeTruthy();
+  });
+
+  it('clears followUpDate to null in PATCH', async () => {
+    const { body } = await create({ followUpDate: '2025-12-01' });
+    const res = await api
+      .patch(`/api/applications/${body.data._id}`)
+      .set(auth())
+      .send({ followUpDate: null });
+    expect(res.status).toBe(200);
+    expect(res.body.data.followUpDate).toBeNull();
+  });
+
+  it('clears followUpDate to empty in PATCH', async () => {
+    const { body } = await create({ followUpDate: '2025-12-01' });
+    const res = await api
+      .patch(`/api/applications/${body.data._id}`)
+      .set(auth())
+      .send({ followUpDate: '' });
+    expect(res.status).toBe(200);
+    expect(res.body.data.followUpDate).toBeNull();
   });
 
   it('deletes an application', async () => {
