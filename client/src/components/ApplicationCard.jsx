@@ -1,8 +1,15 @@
 import { STATUSES } from '../constants.js';
 
+const isOverdue = (d) => {
+  if (!d) return false;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return new Date(d) < today;
+};
+
 export default function ApplicationCard({ app, onStatusChange, onEdit, onDelete }) {
   return (
-    <article className="card app-card">
+    <article className={`card app-card${isOverdue(app.followUpDate) ? ' overdue' : ''}`}>
       <div className="app-main">
         <h3>{app.role}</h3>
         <p>
@@ -11,6 +18,7 @@ export default function ApplicationCard({ app, onStatusChange, onEdit, onDelete 
         </p>
         <p className="muted small">
           Applied {new Date(app.appliedDate).toLocaleDateString()}
+          {app.followUpDate && <span className="muted"> · Follow-up: {new Date(app.followUpDate).toLocaleDateString()}</span>}
           {app.jobUrl && (
             <>
               {' · '}
