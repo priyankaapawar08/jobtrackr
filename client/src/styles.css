@@ -75,6 +75,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #c7d2fe; border-c
 .badge-interview { background: #fef3c7; }
 .badge-offer { background: #dcfce7; }
 .badge-rejected { background: #fee2e2; }
+.overdue { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; padding: 10px 12px; border-radius: 8px; margin: 8px 0; }
 
 .pager { display: flex; justify-content: center; align-items: center; gap: 16px; margin-top: 20px; }
 
