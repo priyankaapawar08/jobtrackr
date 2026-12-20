@@ -19,6 +19,7 @@ const applicationFields = {
   location: Joi.string().trim().max(100).allow(''),
   jobUrl: Joi.string().trim().uri({ scheme: ['http', 'https'] }).max(500).allow(''),
   appliedDate: Joi.date().iso(),
+  followUpDate: Joi.date().iso().allow(null, ''),
   notes: Joi.string().trim().max(2000).allow(''),
 };
 
@@ -35,6 +36,7 @@ const listQuery = Joi.object({
   status: Joi.string().valid(...STATUSES),
   q: Joi.string().trim().max(100),
   sort: Joi.string().valid('newest', 'oldest', 'company'),
+  followUp: Joi.string().valid('due'),
   page: Joi.number().integer().min(1).default(1),
   limit: Joi.number().integer().min(1).max(100).default(10),
 });
